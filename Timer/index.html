@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Timer i 100-dele</title>
+  <meta name="description" content="Omregn timer og minutter til timer i 100-dele (decimaltimer) og tilbage, med opslagstabel." />
+  <style>
+    :root {
+      --brand: #003366;
+      --brand-soft: #e6eef6;
+      --bg: #f4f4f4;
+      --card: #fff;
+      --text: #222;
+      --muted: #555;
+      --line: #ccc;
+      --row: #f7f9fb;
+      --hit: #fff3c4;
+      --err: #a12020;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --brand-soft: #1d2b3a;
+        --bg: #15181c;
+        --card: #1f2329;
+        --text: #e8e8e8;
+        --muted: #a9b0b8;
+        --line: #3a4048;
+        --row: #252a31;
+        --hit: #4d4320;
+        --err: #ff8a8a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1 {
+      margin: 0;
+      padding: 1rem;
+      text-align: center;
+      background: var(--brand);
+      color: #fff;
+      font-size: 1.6rem;
+    }
+    .content { max-width: 900px; margin: auto; padding: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 { margin: 0 0 .25rem; font-size: 1.15rem; color: var(--brand); }
+    @media (prefers-color-scheme: dark) {
+      .card h2 { color: #8fb8e6; }
+      button.copy { border-color: #8fb8e6; }
+    }
+    .muted { color: var(--muted); margin: 0 0 1rem; font-size: .95rem; }
+    .converters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    fieldset {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      margin: 0;
+      padding: 1rem;
+      min-width: 0;
+    }
+    legend { font-weight: bold; padding: 0 .35rem; }
+    .inputs { display: flex; gap: .75rem; align-items: flex-end; }
+    label { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; color: var(--muted); flex: 1; }
+    input {
+      font: inherit;
+      font-size: 1.4rem;
+      padding: .45rem .6rem;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--text);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    input:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+    input[aria-invalid="true"] { border-color: var(--err); outline-color: var(--err); }
+    .sep { font-size: 1.4rem; padding-bottom: .5rem; color: var(--muted); }
+    .result {
+      margin-top: 1rem;
+      padding: .75rem 1rem;
+      background: var(--brand-soft);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      min-height: 3.6rem;
+    }
+    .result output {
+      font-size: 1.8rem;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+    }
+    .result .unit { font-size: 1rem; font-weight: normal; color: var(--muted); }
+    .error { color: var(--err); font-size: .9rem; min-height: 1.2em; margin: .4rem 0 0; }
+    button.copy {
+      font: inherit;
+      font-size: .85rem;
+      padding: .35rem .7rem;
+      border: 1px solid var(--brand);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.copy:hover { background: var(--brand); color: #fff; }
+    .tables { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    th, td { padding: .3rem .6rem; border-bottom: 1px solid var(--line); text-align: right; }
+    th { background: var(--brand); color: #fff; font-weight: bold; }
+    tbody tr:nth-child(even) td { background: var(--row); }
+    tbody tr.hit td { background: var(--hit); font-weight: bold; }
+    td small { color: var(--muted); }
+    @media (max-width: 480px) {
+      .content { padding: 1rem .75rem; }
+      .tables { grid-template-columns: 1fr; gap: 0; }
+      .tables table + table thead { display: none; }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      h1, .no-print { display: none; }
+      .card { border: none; padding: 0; }
+      th { background: #ddd; color: #000; }
+      tbody tr.hit td { background: none; font-weight: normal; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Timer i 100-dele</h1>
+
+  <main class="content">
+    <section class="card no-print" aria-labelledby="omregner">
+      <h2 id="omregner">Omregner</h2>
+      <p class="muted">Skriv i felterne, så regnes resultatet ud med det samme. Du kan bruge både komma og punktum.</p>
+
+      <div class="converters">
+        <fieldset>
+          <legend>Timer og minutter → 100-dele</legend>
+          <div class="inputs">
+            <label>Timer
+              <input id="t-timer" type="text" inputmode="numeric" autocomplete="off" placeholder="0" autofocus />
+            </label>
+            <span class="sep">:</span>
+            <label>Minutter
+              <input id="t-min" type="text" inputmode="numeric" autocomplete="off" placeholder="0" />
+            </label>
+          </div>
+          <div class="result">
+            <output id="r-decimal" for="t-timer t-min" aria-live="polite">0,00</output>
+            <button class="copy" type="button" data-copy="r-decimal">Kopiér</button>
+          </div>
+          <p class="error" id="e-decimal" role="alert"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>100-dele → timer og minutter</legend>
+          <div class="inputs">
+            <label>Timer i 100-dele
+              <input id="d-dec" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" />
+            </label>
+          </div>
+          <div class="result">
+            <output id="r-tid" for="d-dec" aria-live="polite">0:00</output>
+            <button class="copy" type="button" data-copy="r-tid">Kopiér</button>
+          </div>
+          <p class="error" id="e-tid" role="alert"></p>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="opslag">
+      <h2 id="opslag">Opslagstabel: minutter til 100-dele</h2>
+      <p class="muted">100-dele = minutter ÷ 60, afrundet til 2 decimaler. Hele timer lægges til foran kommaet, så 7 timer og 45 minutter er 7,75.</p>
+      <div class="tables" id="tabeller"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      parseTal, tilDecimaltimer, fraDecimaltimer, formatDecimal, opslagstabel,
+    } from './omregning.js';
+
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- opslagstabel (1-30 | 31-60, som den trykte tabel) ----------
+    const rows = opslagstabel();
+    const lav = (del) => `
+      <table>
+        <thead><tr><th scope="col">Minutter</th><th scope="col">100-dele</th></tr></thead>
+        <tbody>${del.map((r) => `
+          <tr data-min="${r.minutter}">
+            <td>${r.minutter}</td>
+            <td>${formatDecimal(r.hundrededele)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    $('tabeller').innerHTML = lav(rows.slice(0, 30)) + lav(rows.slice(30));
+
+    function fremhæv(minutter) {
+      document.querySelectorAll('tr.hit').forEach((tr) => tr.classList.remove('hit'));
+      if (minutter >= 1 && minutter <= 60) {
+        document.querySelector(`tr[data-min="${minutter}"]`)?.classList.add('hit');
+      }
+    }
+
+    function fejl(input, besked) {
+      input.setAttribute('aria-invalid', besked ? 'true' : 'false');
+      return besked;
+    }
+
+    // ---------- timer:minutter -> 100-dele ----------
+    function regnDecimal() {
+      const ti = $('t-timer'), mi = $('t-min');
+      const t = parseTal(ti.value), m = parseTal(mi.value);
+      const fejlT = fejl(ti, !Number.isInteger(t) ? 'Timer skal være et helt tal.' : '');
+      const fejlM = fejl(mi, !Number.isInteger(m) ? 'Minutter skal være et helt tal.' : '');
+      $('e-decimal').textContent = fejlT || fejlM;
+      if (fejlT || fejlM) { $('r-decimal').textContent = '–'; fremhæv(0); return; }
+      $('r-decimal').textContent = formatDecimal(tilDecimaltimer(t, m));
+      fremhæv(m);
+    }
+
+    // ---------- 100-dele -> timer:minutter ----------
+    function regnTid() {
+      const di = $('d-dec');
+      const d = parseTal(di.value);
+      const f = fejl(di, Number.isNaN(d) ? 'Skriv et tal, fx 7,75.' : '');
+      $('e-tid').textContent = f;
+      if (f) { $('r-tid').textContent = '–'; return; }
+      if (di.value.trim() === '') { $('r-tid').textContent = '0:00'; fremhæv(0); return; }
+      const { timer, minutter } = fraDecimaltimer(d);
+      $('r-tid').innerHTML = `${timer}:${String(minutter).padStart(2, '0')} `
+        + `<span class="unit">(${timer} t ${minutter} min)</span>`;
+      fremhæv(minutter);
+    }
+
+    $('t-timer').addEventListener('input', regnDecimal);
+    $('t-min').addEventListener('input', regnDecimal);
+    $('d-dec').addEventListener('input', regnTid);
+
+    // ---------- kopiér resultat ----------
+    document.querySelectorAll('button.copy').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const out = $(btn.dataset.copy);
+        const tekst = (out.firstChild?.textContent ?? '').trim();
+        if (!tekst || tekst === '–') return;
+        try {
+          await navigator.clipboard.writeText(tekst);
+          btn.textContent = 'Kopieret';
+        } catch {
+          btn.textContent = 'Kunne ikke kopiere';
+        }
+        setTimeout(() => { btn.textContent = 'Kopiér'; }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>

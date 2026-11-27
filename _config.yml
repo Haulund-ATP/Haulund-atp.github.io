@@ -2,4 +2,5 @@
 exclude:
   - api
   - infra
+  - tests
   - CONTRIBUTING.md
